@@ -52,14 +52,25 @@ impl Editor {
 
 	    match (modifiers, code) {
 		(KeyModifiers::CONTROL, Char('q')) => break,
-		(KeyModifiers::CONTROL, Char('p')) => self.previous_line(),
-		(KeyModifiers::CONTROL, Char('n')) => self.next_line(),
-		(KeyModifiers::CONTROL, Char('b')) => self.backward_char(),
-		(KeyModifiers::CONTROL, Char('f')) => self.forward_char(),
+
+		(KeyModifiers::CONTROL, Char('p')) |
+		(KeyModifiers::NONE, KeyCode::Up) => self.previous_line(),
+
+		(KeyModifiers::CONTROL, Char('n')) |
+		(KeyModifiers::NONE, KeyCode::Down)=> self.next_line(),
+
+		(KeyModifiers::CONTROL, Char('b')) |
+		(KeyModifiers::NONE, KeyCode::Left)=> self.backward_char(),
+
+		(KeyModifiers::CONTROL, Char('f')) |
+		(KeyModifiers::NONE, KeyCode::Right)=> self.forward_char(),
+
 		(KeyModifiers::ALT, Char('<')) => self.beginning_of_buffer(),
 		(KeyModifiers::ALT, Char('>')) => self.end_of_buffer(),
-		(KeyModifiers::NONE, Char(c)) => self.put_key(c),
+
+		(KeyModifiers::NONE, Char(c)) |
 		(KeyModifiers::SHIFT, Char(c)) => self.put_key(c),
+
 		(_, _) => self.put_mod_key(modifiers, code),
 	    }
 	}
