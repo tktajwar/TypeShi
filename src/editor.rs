@@ -46,8 +46,6 @@ impl Editor {
 	loop {
 	    let event = read()?;
 
-	    self.clear_screen();
-
 	    let Key(KeyEvent {
 		code, modifiers, ..
 	    }) = event else { continue };
@@ -56,9 +54,12 @@ impl Editor {
 		(KeyModifiers::CONTROL, Char('q')) => break,
 		(KeyModifiers::CONTROL, Char('p')) => self.previous_line(),
 		(KeyModifiers::CONTROL, Char('n')) => self.next_line(),
+		(KeyModifiers::CONTROL, Char('b')) => self.backward_char(),
+		(KeyModifiers::CONTROL, Char('f')) => self.forward_char(),
 		(KeyModifiers::ALT, Char('<')) => self.beginning_of_buffer(),
 		(KeyModifiers::ALT, Char('>')) => self.end_of_buffer(),
-		(KeyModifiers::NONE, _) => self.put_key(code),
+		(KeyModifiers::NONE, Char(c)) => self.put_key(c),
+		(KeyModifiers::SHIFT, Char(c)) => self.put_key(c),
 		(_, _) => self.put_mod_key(modifiers, code),
 	    }
 	}
@@ -104,6 +105,24 @@ impl Editor {
 	));
     }
 
+    fn forward_char(&mut self) {
+	if self.cursor_x + 1 >= self.screen_width { return };
+	self.cursor_x += 1;
+	let mut stdout = stdout();
+	let _ = execute!(stdout,  cursor::MoveTo(
+	    self.cursor_x, self.cursor_y
+	));
+    }
+
+    fn backward_char(&mut self) {
+	if self.cursor_x == 0 { return };
+	self.cursor_x -= 1;
+	let mut stdout = stdout();
+	let _ = execute!(stdout,  cursor::MoveTo(
+	    self.cursor_x, self.cursor_y
+	));
+    }
+
     fn beginning_of_buffer(&mut self) {
 	self.cursor_y = 0;
 	let mut stdout = stdout();
@@ -120,9 +139,9 @@ impl Editor {
 	));
     }
 
-    fn put_key(&mut self, code: KeyCode) {
+    fn put_key(&mut self, code: char) {
 	print!("{code}");
-	self.next_line();
+	self.forward_char();
     }
 
     fn put_mod_key(&mut self, modifiers: KeyModifiers, code: KeyCode) {
