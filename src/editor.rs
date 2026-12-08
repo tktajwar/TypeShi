@@ -56,6 +56,8 @@ impl Editor {
 		(KeyModifiers::CONTROL, Char('q')) => break,
 		(KeyModifiers::CONTROL, Char('p')) => self.previous_line(),
 		(KeyModifiers::CONTROL, Char('n')) => self.next_line(),
+		(KeyModifiers::ALT, Char('<')) => self.beginning_of_buffer(),
+		(KeyModifiers::ALT, Char('>')) => self.end_of_buffer(),
 
 		(KeyModifiers::NONE, _) => {
 		    println!("{code}");
@@ -103,6 +105,22 @@ impl Editor {
     fn previous_line(&mut self) {
 	if self.cursor_y == 0 { return };
 	self.cursor_y -= 1;
+	let mut stdout = stdout();
+	let _ = execute!(stdout,  cursor::MoveTo(
+	    self.cursor_x, self.cursor_y
+	));
+    }
+
+    fn beginning_of_buffer(&mut self) {
+	self.cursor_y = 0;
+	let mut stdout = stdout();
+	let _ = execute!(stdout,  cursor::MoveTo(
+	    self.cursor_x, self.cursor_y
+	));
+    }
+
+    fn end_of_buffer(&mut self) {
+	self.cursor_y = self.screen_height - 1;
 	let mut stdout = stdout();
 	let _ = execute!(stdout,  cursor::MoveTo(
 	    self.cursor_x, self.cursor_y
