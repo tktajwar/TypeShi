@@ -4,7 +4,7 @@ use std::io::Write;
 use crossterm::{cursor, queue};
 use crossterm::terminal::size;
 use crossterm::event::{
-    read, Event, Event::Key, KeyCode::Char, KeyEvent, KeyModifiers
+    read, Event, Event::Key, KeyCode::{self,Char}, KeyEvent, KeyModifiers
 };
 use crossterm::execute;
 use crossterm::terminal::{
@@ -58,15 +58,8 @@ impl Editor {
 		(KeyModifiers::CONTROL, Char('n')) => self.next_line(),
 		(KeyModifiers::ALT, Char('<')) => self.beginning_of_buffer(),
 		(KeyModifiers::ALT, Char('>')) => self.end_of_buffer(),
-
-		(KeyModifiers::NONE, _) => {
-		    println!("{code}");
-		    self.next_line();
-		},
-		(_, _) => {
-		    println!("{modifiers}-{code}");
-		    self.next_line();
-		},
+		(KeyModifiers::NONE, _) => self.put_key(code),
+		(_, _) => self.put_mod_key(modifiers, code),
 	    }
 	}
 
@@ -125,6 +118,16 @@ impl Editor {
 	let _ = execute!(stdout,  cursor::MoveTo(
 	    self.cursor_x, self.cursor_y
 	));
+    }
+
+    fn put_key(&mut self, code: KeyCode) {
+	print!("{code}");
+	self.next_line();
+    }
+
+    fn put_mod_key(&mut self, modifiers: KeyModifiers, code: KeyCode) {
+	print!("{modifiers}-{code}");
+	self.next_line();
     }
 
     fn clear_screen(&self) {
