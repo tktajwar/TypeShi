@@ -98,56 +98,41 @@ impl Editor {
 	self.clear_screen();
     }
 
-    fn next_line(&mut self) {
-	if self.cursor_y + 1 >= self.screen_height { return };
-	self.cursor_y += 1;
+    fn sync_cursor(&mut self) {
 	let mut stdout = stdout();
 	let _ = execute!(stdout,  cursor::MoveTo(
 	    self.cursor_x, self.cursor_y
 	));
+    }
+
+    fn next_line(&mut self) {
+	self.cursor_y = (self.cursor_y + 1).min(self.screen_height - 1);
+	self.sync_cursor();
     }
 
     fn previous_line(&mut self) {
-	if self.cursor_y == 0 { return };
-	self.cursor_y -= 1;
-	let mut stdout = stdout();
-	let _ = execute!(stdout,  cursor::MoveTo(
-	    self.cursor_x, self.cursor_y
-	));
+	self.cursor_y = self.cursor_y.saturating_sub(1);
+	self.sync_cursor();
     }
 
     fn forward_char(&mut self) {
-	if self.cursor_x + 1 >= self.screen_width { return };
-	self.cursor_x += 1;
-	let mut stdout = stdout();
-	let _ = execute!(stdout,  cursor::MoveTo(
-	    self.cursor_x, self.cursor_y
-	));
+	self.cursor_x = (self.cursor_x + 1).min(self.screen_width - 1);
+	self.sync_cursor();
     }
 
     fn backward_char(&mut self) {
-	if self.cursor_x == 0 { return };
-	self.cursor_x -= 1;
-	let mut stdout = stdout();
-	let _ = execute!(stdout,  cursor::MoveTo(
-	    self.cursor_x, self.cursor_y
-	));
+	self.cursor_x = self.cursor_x.saturating_sub(1);
+	self.sync_cursor();
     }
 
     fn beginning_of_buffer(&mut self) {
 	self.cursor_y = 0;
-	let mut stdout = stdout();
-	let _ = execute!(stdout,  cursor::MoveTo(
-	    self.cursor_x, self.cursor_y
-	));
+	self.sync_cursor();
     }
 
     fn end_of_buffer(&mut self) {
 	self.cursor_y = self.screen_height - 1;
-	let mut stdout = stdout();
-	let _ = execute!(stdout,  cursor::MoveTo(
-	    self.cursor_x, self.cursor_y
-	));
+	self.sync_cursor();
     }
 
     fn put_key(&mut self, code: char) {
