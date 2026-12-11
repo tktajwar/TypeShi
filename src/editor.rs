@@ -11,11 +11,16 @@ use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, Clear, ClearType
 };
 
+mod buffer;
+
+use buffer::FileBuffer;
+
 pub struct Editor {
     screen_width: u16,
     screen_height: u16,
     cursor_x: u16,
     cursor_y: u16,
+    buffer: FileBuffer,
 }
 
 impl Editor {
@@ -28,8 +33,9 @@ impl Editor {
 	Self {
 	    screen_width: width,
 	    screen_height: height,
-	    cursor_x: 2,
-	    cursor_y: 2,
+	    cursor_x: 0,
+	    cursor_y: 0,
+	    buffer: FileBuffer::default(),
 	}
     }
 
@@ -82,20 +88,29 @@ impl Editor {
     fn editor_initialize(&mut self) {
 	enable_raw_mode().unwrap();
 	self.clear_screen();
-
-	let mut stdout = stdout();
-	let _ = queue!(stdout,  cursor::MoveTo(2, 2));
-	for _ in 2..self.screen_width-2 {
-	    print!("~");
-	}
-	self.next_line();
-	let _ = stdout.flush();
+	self.buffer.push_line("Hello, world!");
+	self.buffer.push_line("This is TypeShi editor.");
+	self.buffer.push_line("The contents are written to a");
+	self.buffer.push_line("Buffer.");
+	self.render_buffer();
     }
 
     #[inline]
     fn editor_terminate(&self) {
 	disable_raw_mode().unwrap();
 	self.clear_screen();
+    }
+
+    fn render_buffer(&mut self) {
+	let lines = self.buffer.lines();
+	let mut stdout = stdout();
+	for i in 0..lines.len() {
+	    let Some(line) = lines.get(i) else { break };
+	    let _ = queue!(stdout,  cursor::MoveTo( 0, i as u16 ));
+	    print!("{}", line);
+	}
+	let _ = stdout.flush();
+	self.sync_cursor();
     }
 
     fn sync_cursor(&mut self) {
