@@ -26,7 +26,6 @@ impl Editor {
     pub fn run(mut self) -> std::io::Result<()> {
 	self.editor_initialize();
 	self.editor_loop()?;
-	self.editor_terminate();
 
 	Ok(())
     }
@@ -96,11 +95,6 @@ impl Editor {
 	self.screen.draw(&self.buffer);
     }
 
-    #[inline]
-    fn editor_terminate(&self) {
-	self.screen.terminate();
-    }
-
     pub fn load_file (
 	&mut self,
 	file_path: &str,
@@ -113,5 +107,11 @@ impl Editor {
     pub fn load_welcome_message(&mut self) {
 	self.buffer.load_welcome_message();
 	self.screen.needs_redraw = true;
+    }
+}
+
+impl Drop for Editor {
+    fn drop(&mut self) {
+	self.screen.terminate();
     }
 }
