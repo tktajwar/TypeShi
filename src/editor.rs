@@ -58,6 +58,13 @@ impl Editor {
 		(KeyModifiers::ALT, Char('<')) => self.buffer.beginning(),
 		(KeyModifiers::ALT, Char('>')) => self.buffer.end(),
 
+		(KeyModifiers::CONTROL, Char('a')) => {
+		    self.buffer.beginning_of_prompt()
+		},
+		(KeyModifiers::CONTROL, Char('e')) => {
+		    self.buffer.end_of_prompt()
+		},
+
 		(KeyModifiers::NONE, Char(c)) |
 		(KeyModifiers::SHIFT, Char(c)) => {
 		    self.buffer.insert_to_prompt(c)

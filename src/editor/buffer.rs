@@ -84,4 +84,12 @@ impl FileBuffer {
     pub fn end(&mut self) {
 	self.cursor_y = self.file.len() as u16;
     }
+
+    pub fn beginning_of_prompt(&mut self) {
+	self.cursor_x = 0;
+    }
+
+    pub fn end_of_prompt(&mut self) {
+	self.cursor_x = self.prompt.len() as u16;
+    }
 }
