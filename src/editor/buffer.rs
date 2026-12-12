@@ -4,6 +4,8 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub struct FileBuffer {
     file: Vec<String>,
+    pub prompt: String,
+    pub pointer: String,
     pub cursor_x: u16,
     pub cursor_y: u16,
 }
@@ -12,7 +14,9 @@ impl FileBuffer {
     pub fn default() -> Self {
 	Self {
 	    file: Vec::new(),
-	    cursor_x: 2,
+	    prompt: String::new(),
+	    pointer: "> ".to_string(),
+	    cursor_x: 0,
 	    cursor_y: 0,
 	}
     }
@@ -48,6 +52,15 @@ impl FileBuffer {
 	self.file.iter()
     }
 
+    pub fn insert_to_prompt(&mut self, c: char) {
+	if self.cursor_x as usize >= self.prompt.len() {
+	    self.prompt.push(c);
+	} else {
+	    self.prompt.insert(self.cursor_x as usize, c);
+	}
+	self.cursor_x += 1;
+    }
+
     pub fn next_line(&mut self) {
 	self.cursor_y = (self.cursor_y + 1).min(self.file.len() as u16);
     }
@@ -57,7 +70,7 @@ impl FileBuffer {
     }
 
     pub fn forward_char(&mut self) {
-	self.cursor_x += 1;
+	self.cursor_x = (self.cursor_x + 1).min(self.prompt.len() as u16);
     }
 
     pub fn backward_char(&mut self) {

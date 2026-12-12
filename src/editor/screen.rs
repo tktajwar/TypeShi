@@ -12,6 +12,7 @@ use super::buffer::FileBuffer;
 pub struct TerminalScreen {
     width: u16,
     height: u16,
+    pub needs_redraw: bool,
 }
 
 impl TerminalScreen {
@@ -24,10 +25,13 @@ impl TerminalScreen {
 	Self {
 	    width,
 	    height,
+	    needs_redraw: true,
 	}
     }
 
     pub fn draw(&mut self, buffer: &FileBuffer) {
+	if !self.needs_redraw { return };
+
 	let mut lines_iter = buffer.lines();
 	let mut stdout = stdout();
 
@@ -61,11 +65,16 @@ impl TerminalScreen {
 	    stdout,
 	    cursor::MoveTo( 0, buffer.cursor_y ),
 	    Clear(ClearType::CurrentLine),
-	    Print(">"),
-	    cursor::MoveTo( buffer.cursor_x, buffer.cursor_y ),
+	    Print(format!("{}{}", buffer.pointer, buffer.prompt)),
+	    cursor::MoveTo(
+		buffer.cursor_x + buffer.pointer.len() as u16,
+		buffer.cursor_y,
+	    ),
 	);
 
 	let _ = stdout.flush();
+
+	self.needs_redraw = false;
     }
 
     pub fn clear(&self) {

@@ -59,12 +59,18 @@ impl Editor {
 		(KeyModifiers::ALT, Char('>')) => self.buffer.end(),
 
 		(KeyModifiers::NONE, Char(c)) |
-		(KeyModifiers::SHIFT, Char(c)) => self.put_key(c),
+		(KeyModifiers::SHIFT, Char(c)) => {
+		    self.buffer.insert_to_prompt(c)
+		},
 
-		(_, _) => self.put_mod_key(modifiers, code),
+		(_, _) => {},
 	    }
 
-	    self.screen.draw(&self.buffer);
+	    self.screen.needs_redraw = true;
+
+	    if self.screen.needs_redraw {
+		self.screen.draw(&self.buffer);
+	    }
 	}
 
 	Ok(())
@@ -85,18 +91,13 @@ impl Editor {
 	&mut self,
 	file_path: &str,
     ) -> Result<(), Box<dyn Error>> {
-	self.buffer.load_file(file_path)
+	self.buffer.load_file(file_path)?;
+	self.screen.needs_redraw = true;
+	Ok(())
     }
 
     pub fn load_welcome_message(&mut self) {
 	self.buffer.load_welcome_message();
-    }
-
-    fn put_key(&mut self, code: char) {
-	print!("{code}");
-    }
-
-    fn put_mod_key(&mut self, modifiers: KeyModifiers, code: KeyCode) {
-	print!("{modifiers}-{code}");
+	self.screen.needs_redraw = true;
     }
 }
