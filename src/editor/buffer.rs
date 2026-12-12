@@ -1,13 +1,19 @@
 use std::error::Error;
 
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub struct FileBuffer {
     file: Vec<String>,
+    pub cursor_x: u16,
+    pub cursor_y: u16,
 }
 
 impl FileBuffer {
     pub fn default() -> Self {
 	Self {
 	    file: Vec::new(),
+	    cursor_x: 2,
+	    cursor_y: 0,
 	}
     }
 
@@ -27,6 +33,7 @@ impl FileBuffer {
     pub fn load_welcome_message(&mut self) {
 	self.file.clear();
 	self.push_line("Welcome to TypeShi Text Editor");
+	self.push_line(&format!("version {}", VERSION));
 	self.push_line("You did not open any file. ");
 	self.push_line("This is supposed to be a line editor. ");
 	self.push_line("Currently under development.");
@@ -37,7 +44,31 @@ impl FileBuffer {
 	self.file.push(line.to_string());
     }
 
-    pub fn lines(&self) -> &Vec<String> {
-	&self.file
+    pub fn lines(&self) -> impl Iterator<Item = &String> {
+	self.file.iter()
+    }
+
+    pub fn next_line(&mut self) {
+	self.cursor_y = (self.cursor_y + 1).min(self.file.len() as u16);
+    }
+
+    pub fn previous_line(&mut self) {
+	self.cursor_y = self.cursor_y.saturating_sub(1);
+    }
+
+    pub fn forward_char(&mut self) {
+	self.cursor_x += 1;
+    }
+
+    pub fn backward_char(&mut self) {
+	self.cursor_x = self.cursor_x.saturating_sub(1);
+    }
+
+    pub fn beginning(&mut self) {
+	self.cursor_y = 0;
+    }
+
+    pub fn end(&mut self) {
+	self.cursor_y = self.file.len() as u16;
     }
 }
