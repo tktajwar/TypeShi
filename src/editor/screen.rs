@@ -1,10 +1,11 @@
 use std::io::{Write, stdout};
 
-use crossterm::{cursor, execute, queue};
+use crossterm::{cursor, queue};
 use crossterm::style::Print;
 use crossterm::terminal::size;
 use crossterm::terminal::{
-    disable_raw_mode, enable_raw_mode, Clear, ClearType
+    disable_raw_mode, enable_raw_mode, Clear, ClearType,
+    EnterAlternateScreen, LeaveAlternateScreen,
 };
 
 use super::buffer::FileBuffer;
@@ -77,18 +78,17 @@ impl TerminalScreen {
 	self.needs_redraw = false;
     }
 
-    pub fn clear(&self) {
-	let mut stdout = stdout();
-	let _ = execute!(stdout, Clear(ClearType::All));
-    }
-
     pub fn initialize(&self) {
+	let mut stdout = stdout();
 	enable_raw_mode().unwrap();
-	self.clear();
+	let _ = queue!(stdout, EnterAlternateScreen);
+	let _ = stdout.flush();
     }
 
     pub fn terminate(&self) {
+	let mut stdout = stdout();
 	disable_raw_mode().unwrap();
-	self.clear();
+	let _ = queue!(stdout, LeaveAlternateScreen);
+	let _ = stdout.flush();
     }
 }
