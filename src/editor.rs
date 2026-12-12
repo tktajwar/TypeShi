@@ -65,6 +65,13 @@ impl Editor {
 		    self.buffer.end_of_prompt()
 		},
 
+		(KeyModifiers::CONTROL, Char('d')) => {
+		    self.buffer.delete_char()
+		},
+		(KeyModifiers::NONE, KeyCode::Backspace) => {
+		    self.buffer.delete_backward_char()
+		},
+
 		(KeyModifiers::NONE, Char(c)) |
 		(KeyModifiers::SHIFT, Char(c)) => {
 		    self.buffer.insert_to_prompt(c)

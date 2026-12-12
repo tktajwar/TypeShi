@@ -61,6 +61,21 @@ impl FileBuffer {
 	self.cursor_x += 1;
     }
 
+    pub fn delete_char(&mut self) {
+	if (self.cursor_x as usize) < self.prompt.len() {
+	    self.prompt.remove(self.cursor_x as usize);
+	}
+    }
+
+    pub fn delete_backward_char(&mut self) {
+	if self.prompt.len() == 0
+	    || self.cursor_x == 0 { return };
+	if (self.cursor_x as usize) <= self.prompt.len() {
+	    self.prompt.remove(self.cursor_x as usize - 1);
+	    self.cursor_x -= 1;
+	}
+    }
+
     pub fn next_line(&mut self) {
 	self.cursor_y = (self.cursor_y + 1).min(self.file.len() as u16);
     }
