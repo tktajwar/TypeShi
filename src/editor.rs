@@ -1,5 +1,6 @@
-use std::io::stdout;
+use std::error::Error;
 use std::io::Write;
+use std::io::stdout;
 
 use crossterm::{cursor, queue};
 use crossterm::terminal::size;
@@ -88,10 +89,6 @@ impl Editor {
     fn editor_initialize(&mut self) {
 	enable_raw_mode().unwrap();
 	self.clear_screen();
-	self.buffer.push_line("Hello, world!");
-	self.buffer.push_line("This is TypeShi editor.");
-	self.buffer.push_line("The contents are written to a");
-	self.buffer.push_line("Buffer.");
 	self.render_buffer();
     }
 
@@ -101,11 +98,25 @@ impl Editor {
 	self.clear_screen();
     }
 
+    pub fn load_file (
+	&mut self,
+	file_path: &str,
+    ) -> Result<(), Box<dyn Error>> {
+	self.buffer.load_file(file_path)
+    }
+
+    pub fn load_welcome_message(&mut self) {
+	self.buffer.load_welcome_message();
+    }
+
     fn render_buffer(&mut self) {
 	let lines = self.buffer.lines();
 	let mut stdout = stdout();
-	for i in 0..lines.len() {
-	    let Some(line) = lines.get(i) else { break };
+	for i in 0..self.screen_height {
+	    let line = match lines.get(i as usize) {
+		Some(line) => line,
+		None => "~",
+	    };
 	    let _ = queue!(stdout,  cursor::MoveTo( 0, i as u16 ));
 	    print!("{}", line);
 	}
