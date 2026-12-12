@@ -68,8 +68,8 @@ impl FileBuffer {
     }
 
     pub fn delete_backward_char(&mut self) {
-	if self.prompt.len() == 0
-	    || self.cursor_x == 0 { return };
+	if self.prompt.is_empty() || self.cursor_x == 0 { return };
+
 	if (self.cursor_x as usize) <= self.prompt.len() {
 	    self.prompt.remove(self.cursor_x as usize - 1);
 	    self.cursor_x -= 1;
