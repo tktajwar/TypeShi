@@ -25,10 +25,10 @@ impl Editor {
 
     pub fn run(mut self) -> std::io::Result<()> {
 	self.editor_initialize();
-	let ret = self.editor_loop();
+	self.editor_loop()?;
 	self.editor_terminate();
 
-	ret
+	Ok(())
     }
 
     #[inline]
