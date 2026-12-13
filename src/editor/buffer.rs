@@ -1,10 +1,12 @@
 use std::error::Error;
+use std::fmt;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub struct FileBuffer {
     file: Vec<String>,
     pub prompt: String,
+    pub feedback: Option<BufferFeedback>,
     pub pointer: String,
     pub cursor_x: u16,
     pub cursor_y: u16,
@@ -17,6 +19,7 @@ impl FileBuffer {
 	Self {
 	    file: Vec::new(),
 	    prompt: String::new(),
+	    feedback: None,
 	    pointer: "> ".to_string(),
 	    cursor_x: 0,
 	    cursor_y: 0,
@@ -85,6 +88,8 @@ impl FileBuffer {
 	    if self.scroll_y + height as usize <= self.file.len() + 4 {
 		self.scroll_y += 1;
 		self.cursor_y -= 1;
+	    } else {
+		self.feedback = Some(BufferFeedback::EndOfBuffer);
 	    }
 	    return
 	}
@@ -99,6 +104,8 @@ impl FileBuffer {
 	if self.cursor_y == 0 {
 	    if self.scroll_y > 0 {
 		self.scroll_y -= 1;
+	    } else {
+		self.feedback = Some(BufferFeedback::BeginningOfBuffer);
 	    }
 	    return
 	}
@@ -106,11 +113,19 @@ impl FileBuffer {
     }
 
     pub fn forward_char(&mut self) {
-	self.cursor_x = (self.cursor_x + 1).min(self.prompt.len() as u16);
+	if self.cursor_x as usize + 1 >= self.prompt.len() {
+	    self.feedback = Some(BufferFeedback::EndOfPrompt);
+	    return
+	}
+	self.cursor_x += 1;
     }
 
     pub fn backward_char(&mut self) {
-	self.cursor_x = self.cursor_x.saturating_sub(1);
+	if self.cursor_x == 0 {
+	    self.feedback = Some(BufferFeedback::BeginningOfPrompt);
+	    return
+	}
+	self.cursor_x -= 1;
     }
 
     pub fn beginning(&mut self) {
@@ -121,6 +136,7 @@ impl FileBuffer {
     pub fn end(&mut self, height: u16) {
 	if height >= self.file.len() as u16 {
 	    self.cursor_y = self.file.len() as u16;
+	    self.clear_feedback();
 	} else {
 	    self.scroll_y = self.file.len() - height as usize + 5;
 	    self.cursor_y = height - 5;
@@ -133,5 +149,28 @@ impl FileBuffer {
 
     pub fn end_of_prompt(&mut self) {
 	self.cursor_x = self.prompt.len() as u16;
+    }
+
+    pub fn clear_feedback(&mut self) {
+	self.feedback = None;
+    }
+}
+
+pub enum BufferFeedback {
+    BeginningOfBuffer,
+    EndOfBuffer,
+    BeginningOfPrompt,
+    EndOfPrompt,
+}
+
+impl fmt::Display for BufferFeedback {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+	let feedback = match self {
+	    BufferFeedback::BeginningOfBuffer => "Beginning of buffer.",
+	    BufferFeedback::EndOfBuffer => "End of buffer.",
+	    BufferFeedback::BeginningOfPrompt => "Beginning of prompt.",
+	    BufferFeedback::EndOfPrompt => "End of prompt.",
+	};
+	formatter.write_str(feedback)
     }
 }

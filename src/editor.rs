@@ -86,7 +86,7 @@ impl Editor {
 	    self.screen.needs_redraw = true;
 
 	    if self.screen.needs_redraw {
-		self.screen.draw(&self.buffer);
+		self.screen.draw(&mut self.buffer);
 	    }
 	}
 
@@ -96,7 +96,7 @@ impl Editor {
     #[inline]
     fn editor_initialize(&mut self) {
 	self.screen.initialize();
-	self.screen.draw(&self.buffer);
+	self.screen.draw(&mut self.buffer);
     }
 
     pub fn load_file (
