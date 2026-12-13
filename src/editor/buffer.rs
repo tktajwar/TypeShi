@@ -122,8 +122,8 @@ impl FileBuffer {
 	if height >= self.file.len() as u16 {
 	    self.cursor_y = self.file.len() as u16;
 	} else {
-	    self.scroll_y = self.file.len() - height as usize + 2;
-	    self.cursor_y = height - 2;
+	    self.scroll_y = self.file.len() - height as usize + 5;
+	    self.cursor_y = height - 5;
 	}
     }
 
