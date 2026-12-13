@@ -52,8 +52,8 @@ impl FileBuffer {
 	self.file.push(line.to_string());
     }
 
-    pub fn lines(&self) -> impl Iterator<Item = &String> {
-	self.file.get(self.scroll_y..).unwrap_or(&[]).iter()
+    pub fn lines(&self, height: usize) -> impl Iterator<Item = &String> {
+	self.file.iter().skip(self.scroll_y).take(height)
     }
 
     pub fn insert_to_prompt(&mut self, c: char) {

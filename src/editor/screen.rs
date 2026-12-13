@@ -33,7 +33,7 @@ impl TerminalScreen {
     pub fn draw(&mut self, buffer: &FileBuffer) {
 	if !self.needs_redraw { return };
 
-	let mut lines_iter = buffer.lines();
+	let mut lines_iter = buffer.lines(self.height as usize);
 	let mut stdout = stdout();
 
 	for i in 0..buffer.cursor_y {
