@@ -46,7 +46,9 @@ impl Editor {
 		(KeyModifiers::NONE, KeyCode::Up) => self.buffer.previous_line(),
 
 		(KeyModifiers::CONTROL, Char('n')) |
-		(KeyModifiers::NONE, KeyCode::Down)=> self.buffer.next_line(),
+		(KeyModifiers::NONE, KeyCode::Down)=> self.buffer.next_line(
+		    self.screen.height
+		),
 
 		(KeyModifiers::CONTROL, Char('b')) |
 		(KeyModifiers::NONE, KeyCode::Left)=> self.buffer.backward_char(),
@@ -55,7 +57,9 @@ impl Editor {
 		(KeyModifiers::NONE, KeyCode::Right)=> self.buffer.forward_char(),
 
 		(KeyModifiers::ALT, Char('<')) => self.buffer.beginning(),
-		(KeyModifiers::ALT, Char('>')) => self.buffer.end(),
+		(KeyModifiers::ALT, Char('>')) => self.buffer.end(
+		    self.screen.height
+		),
 
 		(KeyModifiers::CONTROL, Char('a')) => {
 		    self.buffer.beginning_of_prompt()

@@ -8,6 +8,8 @@ pub struct FileBuffer {
     pub pointer: String,
     pub cursor_x: u16,
     pub cursor_y: u16,
+    pub scroll_x: usize,
+    pub scroll_y: usize,
 }
 
 impl FileBuffer {
@@ -18,6 +20,8 @@ impl FileBuffer {
 	    pointer: "> ".to_string(),
 	    cursor_x: 0,
 	    cursor_y: 0,
+	    scroll_x: 0,
+	    scroll_y: 0,
 	}
     }
 
@@ -49,7 +53,7 @@ impl FileBuffer {
     }
 
     pub fn lines(&self) -> impl Iterator<Item = &String> {
-	self.file.iter()
+	self.file.get(self.scroll_y..).unwrap_or(&[]).iter()
     }
 
     pub fn insert_to_prompt(&mut self, c: char) {
@@ -58,7 +62,7 @@ impl FileBuffer {
 	} else {
 	    self.prompt.insert(self.cursor_x as usize, c);
 	}
-	self.cursor_x += 1;
+	self.cursor_x += c.len_utf8() as u16;
     }
 
     pub fn delete_char(&mut self) {
@@ -76,12 +80,29 @@ impl FileBuffer {
 	}
     }
 
-    pub fn next_line(&mut self) {
-	self.cursor_y = (self.cursor_y + 1).min(self.file.len() as u16);
+    pub fn next_line(&mut self, height: u16) {
+	if self.scroll_y + self.cursor_y as usize >= self.file.len() {
+	    if self.scroll_y + height as usize <= self.file.len() + 4 {
+		self.scroll_y += 1;
+		self.cursor_y -= 1;
+	    }
+	    return
+	}
+	self.cursor_y += 1;
+	if self.cursor_y >= height {
+	    self.scroll_y += (self.cursor_y - height) as usize + 1;
+	    self.cursor_y = height - 1;
+	}
     }
 
     pub fn previous_line(&mut self) {
-	self.cursor_y = self.cursor_y.saturating_sub(1);
+	if self.cursor_y == 0 {
+	    if self.scroll_y > 0 {
+		self.scroll_y -= 1;
+	    }
+	    return
+	}
+	self.cursor_y -= 1;
     }
 
     pub fn forward_char(&mut self) {
@@ -94,10 +115,16 @@ impl FileBuffer {
 
     pub fn beginning(&mut self) {
 	self.cursor_y = 0;
+	self.scroll_y = 0;
     }
 
-    pub fn end(&mut self) {
-	self.cursor_y = self.file.len() as u16;
+    pub fn end(&mut self, height: u16) {
+	if height >= self.file.len() as u16 {
+	    self.cursor_y = self.file.len() as u16;
+	} else {
+	    self.scroll_y = self.file.len() - height as usize + 2;
+	    self.cursor_y = height - 2;
+	}
     }
 
     pub fn beginning_of_prompt(&mut self) {

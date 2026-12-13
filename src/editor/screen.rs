@@ -11,8 +11,8 @@ use crossterm::terminal::{
 use super::buffer::FileBuffer;
 
 pub struct TerminalScreen {
-    width: u16,
-    height: u16,
+    pub width: u16,
+    pub height: u16,
     pub needs_redraw: bool,
 }
 
