@@ -71,11 +71,16 @@ impl FileBuffer {
     pub fn delete_char(&mut self) {
 	if (self.cursor_x as usize) < self.prompt.len() {
 	    self.prompt.remove(self.cursor_x as usize);
+	} else {
+	    self.feedback = Some(BufferFeedback::EndOfPrompt);
 	}
     }
 
     pub fn delete_backward_char(&mut self) {
-	if self.prompt.is_empty() || self.cursor_x == 0 { return };
+	if self.prompt.is_empty() || self.cursor_x == 0 {
+	    self.feedback = Some(BufferFeedback::BeginningOfPrompt);
+	    return
+	};
 
 	if (self.cursor_x as usize) <= self.prompt.len() {
 	    self.prompt.remove(self.cursor_x as usize - 1);
