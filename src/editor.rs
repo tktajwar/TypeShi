@@ -83,11 +83,9 @@ impl Editor {
 		(_, _) => {},
 	    }
 
-	    self.screen.needs_redraw = true;
-
-	    if self.screen.needs_redraw {
-		self.screen.draw(&mut self.buffer);
-	    }
+	    self.screen.capture_buffer(&mut self.buffer);
+	    self.screen.draw();
+	    self.buffer.feedback = None;
 	}
 
 	Ok(())
@@ -96,7 +94,8 @@ impl Editor {
     #[inline]
     fn editor_initialize(&mut self) {
 	self.screen.initialize();
-	self.screen.draw(&mut self.buffer);
+	self.screen.capture_buffer(&mut self.buffer);
+	self.screen.draw();
     }
 
     pub fn load_file (
@@ -104,13 +103,11 @@ impl Editor {
 	file_path: &str,
     ) -> Result<(), Box<dyn Error>> {
 	self.buffer.load_file(file_path)?;
-	self.screen.needs_redraw = true;
 	Ok(())
     }
 
     pub fn load_welcome_message(&mut self) {
 	self.buffer.load_welcome_message();
-	self.screen.needs_redraw = true;
     }
 }
 

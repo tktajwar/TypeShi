@@ -7,11 +7,9 @@ pub struct FileBuffer {
     file: Vec<String>,
     pub prompt: String,
     pub feedback: Option<BufferFeedback>,
-    pub pointer: String,
-    pub cursor_x: u16,
-    pub cursor_y: u16,
-    pub scroll_x: usize,
-    pub scroll_y: usize,
+    pub cursor_x: usize,
+    pub cursor_y: usize,
+    pub scroll: usize,
 }
 
 impl FileBuffer {
@@ -20,11 +18,9 @@ impl FileBuffer {
 	    file: Vec::new(),
 	    prompt: String::new(),
 	    feedback: None,
-	    pointer: "> ".to_string(),
 	    cursor_x: 0,
 	    cursor_y: 0,
-	    scroll_x: 0,
-	    scroll_y: 0,
+	    scroll: 0,
 	}
     }
 
@@ -55,8 +51,8 @@ impl FileBuffer {
 	self.file.push(line.to_string());
     }
 
-    pub fn lines(&self, height: usize) -> impl Iterator<Item = &String> {
-	self.file.iter().skip(self.scroll_y).take(height)
+    pub fn line_at(&self, y: usize) -> Option<&String> {
+	self.file.get(y)
     }
 
     pub fn insert_to_prompt(&mut self, c: char) {
@@ -65,7 +61,7 @@ impl FileBuffer {
 	} else {
 	    self.prompt.insert(self.cursor_x as usize, c);
 	}
-	self.cursor_x += c.len_utf8() as u16;
+	self.cursor_x += c.len_utf8();
     }
 
     pub fn delete_char(&mut self) {
@@ -88,10 +84,10 @@ impl FileBuffer {
 	}
     }
 
-    pub fn next_line(&mut self, height: u16) {
-	if self.scroll_y + self.cursor_y as usize >= self.file.len() {
-	    if self.scroll_y + height as usize <= self.file.len() + 4 {
-		self.scroll_y += 1;
+    pub fn next_line(&mut self, height: usize) {
+	if self.scroll + self.cursor_y as usize >= self.file.len() {
+	    if self.scroll + height as usize <= self.file.len() + 4 {
+		self.scroll += 1;
 		self.cursor_y -= 1;
 	    } else {
 		self.feedback = Some(BufferFeedback::EndOfBuffer);
@@ -100,15 +96,15 @@ impl FileBuffer {
 	}
 	self.cursor_y += 1;
 	if self.cursor_y >= height {
-	    self.scroll_y += (self.cursor_y - height) as usize + 1;
+	    self.scroll += (self.cursor_y - height) as usize + 1;
 	    self.cursor_y = height - 1;
 	}
     }
 
     pub fn previous_line(&mut self) {
 	if self.cursor_y == 0 {
-	    if self.scroll_y > 0 {
-		self.scroll_y -= 1;
+	    if self.scroll > 0 {
+		self.scroll -= 1;
 	    } else {
 		self.feedback = Some(BufferFeedback::BeginningOfBuffer);
 	    }
@@ -118,7 +114,7 @@ impl FileBuffer {
     }
 
     pub fn forward_char(&mut self) {
-	if self.cursor_x as usize + 1 >= self.prompt.len() {
+	if self.cursor_x as usize + 1 > self.prompt.len() {
 	    self.feedback = Some(BufferFeedback::EndOfPrompt);
 	    return
 	}
@@ -135,15 +131,15 @@ impl FileBuffer {
 
     pub fn beginning(&mut self) {
 	self.cursor_y = 0;
-	self.scroll_y = 0;
+	self.scroll = 0;
     }
 
-    pub fn end(&mut self, height: u16) {
-	if height >= self.file.len() as u16 {
-	    self.cursor_y = self.file.len() as u16;
+    pub fn end(&mut self, height: usize) {
+	if height >= self.file.len() {
+	    self.cursor_y = self.file.len();
 	    self.clear_feedback();
 	} else {
-	    self.scroll_y = self.file.len() - height as usize + 5;
+	    self.scroll = self.file.len() - height as usize + 5;
 	    self.cursor_y = height - 5;
 	}
     }
@@ -153,7 +149,7 @@ impl FileBuffer {
     }
 
     pub fn end_of_prompt(&mut self) {
-	self.cursor_x = self.prompt.len() as u16;
+	self.cursor_x = self.prompt.len();
     }
 
     pub fn clear_feedback(&mut self) {
