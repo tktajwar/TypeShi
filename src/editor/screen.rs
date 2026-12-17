@@ -53,11 +53,9 @@ impl TerminalScreen {
 
 	for (y, line) in self.desired.iter().enumerate() {
 	    if y >= self.height { break };
+
 	    if let Some(rendered_line) = self.rendered.get(y) {
 		if line == rendered_line { continue };
-		self.rendered[y] = line.clone();
-	    } else {
-		self.rendered.push_back(line.clone());
 	    }
 
 	    let y = y as u16;
@@ -66,9 +64,15 @@ impl TerminalScreen {
 		cursor::MoveTo( 0, y ),
 		Clear(CurrentLine),
 		Print(&line.status),
-		cursor::MoveTo( 2, y ),
-		Print(&line.text),
 	    );
+
+	    if !line.text.is_empty() {
+		let _ = queue!(
+		    stdout,
+		    cursor::MoveTo( 2, y ),
+		    Print(&line.text),
+		);
+	    }
 
 	    changed = true;
 	}
@@ -85,6 +89,8 @@ impl TerminalScreen {
 	    let _ = self.sync_cursor(&mut stdout);
 	    let _ = stdout.flush();
 	}
+
+	self.rendered = self.desired.clone();
     }
 
     pub fn capture_buffer(&mut self, buffer: &FileBuffer) {
@@ -118,6 +124,12 @@ impl TerminalScreen {
 		);
 	    } else { break };
 	}
+
+	// while self.desired.len() < self.height {
+	//     self.desired.push_back (
+	// 	ScreenLine::blank()
+	//     )
+	// }
     }
 
     pub fn initialize(&self) {
@@ -163,19 +175,27 @@ impl ScreenLine {
 	    text: feedback.to_string(),
 	}
     }
+
+    pub fn blank() -> Self {
+	Self {
+	    status: LineStatus::Blank,
+	    text: "".to_string(),
+	}
+    }
 }
 
 impl From<String> for ScreenLine {
     fn from(text: String) -> Self {
 	ScreenLine {
 	    status: LineStatus::Saved,
-	    text: text,
+	    text,
 	}
     }
 }
 
 #[derive(Clone, PartialEq)]
 pub enum LineStatus {
+    Blank,
     Saved,
     Unsaved,
     Prompt,
@@ -186,6 +206,7 @@ pub enum LineStatus {
 impl fmt::Display for LineStatus {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
 	let status = match self {
+	    Self::Blank => "~",
 	    Self::Saved | Self::Extension => " ",
 	    Self::Unsaved => "u",
 	    Self::Prompt => ">",

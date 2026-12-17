@@ -56,17 +56,17 @@ impl FileBuffer {
     }
 
     pub fn insert_to_prompt(&mut self, c: char) {
-	if self.cursor_x as usize >= self.prompt.len() {
+	if self.cursor_x >= self.prompt.len() {
 	    self.prompt.push(c);
 	} else {
-	    self.prompt.insert(self.cursor_x as usize, c);
+	    self.prompt.insert(self.cursor_x, c);
 	}
 	self.cursor_x += c.len_utf8();
     }
 
     pub fn delete_char(&mut self) {
-	if (self.cursor_x as usize) < self.prompt.len() {
-	    self.prompt.remove(self.cursor_x as usize);
+	if (self.cursor_x) < self.prompt.len() {
+	    self.prompt.remove(self.cursor_x);
 	} else {
 	    self.feedback = Some(BufferFeedback::EndOfPrompt);
 	}
@@ -78,15 +78,15 @@ impl FileBuffer {
 	    return
 	};
 
-	if (self.cursor_x as usize) <= self.prompt.len() {
-	    self.prompt.remove(self.cursor_x as usize - 1);
+	if (self.cursor_x) <= self.prompt.len() {
+	    self.prompt.remove(self.cursor_x - 1);
 	    self.cursor_x -= 1;
 	}
     }
 
     pub fn next_line(&mut self, height: usize) {
-	if self.scroll + self.cursor_y as usize >= self.file.len() {
-	    if self.scroll + height as usize <= self.file.len() + 4 {
+	if self.scroll + self.cursor_y >= self.file.len() {
+	    if self.scroll + height <= self.file.len() + 4 {
 		self.scroll += 1;
 		self.cursor_y -= 1;
 	    } else {
@@ -96,7 +96,7 @@ impl FileBuffer {
 	}
 	self.cursor_y += 1;
 	if self.cursor_y >= height {
-	    self.scroll += (self.cursor_y - height) as usize + 1;
+	    self.scroll += (self.cursor_y - height) + 1;
 	    self.cursor_y = height - 1;
 	}
     }
@@ -114,7 +114,7 @@ impl FileBuffer {
     }
 
     pub fn forward_char(&mut self) {
-	if self.cursor_x as usize + 1 > self.prompt.len() {
+	if self.cursor_x + 1 > self.prompt.len() {
 	    self.feedback = Some(BufferFeedback::EndOfPrompt);
 	    return
 	}
@@ -139,7 +139,7 @@ impl FileBuffer {
 	    self.cursor_y = self.file.len();
 	    self.clear_feedback();
 	} else {
-	    self.scroll = self.file.len() - height as usize + 5;
+	    self.scroll = self.file.len() - height + 5;
 	    self.cursor_y = height - 5;
 	}
     }

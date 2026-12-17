@@ -83,7 +83,7 @@ impl Editor {
 		(_, _) => {},
 	    }
 
-	    self.screen.capture_buffer(&mut self.buffer);
+	    self.screen.capture_buffer(&self.buffer);
 	    self.screen.draw();
 	    self.buffer.feedback = None;
 	}
@@ -94,7 +94,7 @@ impl Editor {
     #[inline]
     fn editor_initialize(&mut self) {
 	self.screen.initialize();
-	self.screen.capture_buffer(&mut self.buffer);
+	self.screen.capture_buffer(&self.buffer);
 	self.screen.draw();
     }
 
