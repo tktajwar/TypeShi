@@ -1,4 +1,3 @@
-use std::fmt;
 use std::io::{Write, stdout, Stdout, Error};
 use std::collections::VecDeque;
 
@@ -17,7 +16,7 @@ use crossterm::terminal::ClearType::{
 
 use super::buffer::FileBuffer;
 
-const WIDTH_START: u16 = 2;
+const CURSOR_START: u16 = 2;
 
 pub struct TerminalScreen {
     pub width: usize,
@@ -32,7 +31,7 @@ impl TerminalScreen {
     pub fn default() -> Self {
 	let (width, height) = match size() {
 	    Ok((width, height)) => (
-		(width - WIDTH_START) as usize, height as usize
+		width as usize, height as usize
 	    ),
 	    _ => (32, 32),
 	};
@@ -54,25 +53,17 @@ impl TerminalScreen {
 	for (y, line) in self.desired.iter().enumerate() {
 	    if y >= self.height { break };
 
-	    if let Some(rendered_line) = self.rendered.get(y) {
-		if line == rendered_line { continue };
-	    }
+	    if let Some(rendered_line) = self.rendered.get(y)
+		&& line == rendered_line { continue };
 
 	    let y = y as u16;
 	    let _ = queue!(
 		stdout,
 		cursor::MoveTo( 0, y ),
 		Clear(CurrentLine),
-		Print(&line.status),
 	    );
 
-	    if !line.text.is_empty() {
-		let _ = queue!(
-		    stdout,
-		    cursor::MoveTo( 2, y ),
-		    Print(&line.text),
-		);
-	    }
+	    let _ = line.print(&mut stdout);
 
 	    changed = true;
 	}
@@ -85,10 +76,8 @@ impl TerminalScreen {
 	    );
 	}
 
-	if changed {
-	    let _ = self.sync_cursor(&mut stdout);
-	    let _ = stdout.flush();
-	}
+	let _ = self.sync_cursor(&mut stdout);
+	let _ = stdout.flush();
 
 	self.rendered = self.desired.clone();
     }
@@ -114,7 +103,7 @@ impl TerminalScreen {
 	    );
 	}
 
-	self.cursor_x = buffer.cursor_x as u16 + WIDTH_START;
+	self.cursor_x = buffer.cursor_x as u16 + CURSOR_START;
 	self.cursor_y = buffer.cursor_y as u16;
 
 	for y in  (buffer.scroll + buffer.cursor_y) .. (buffer.scroll + self.height) {
@@ -125,11 +114,11 @@ impl TerminalScreen {
 	    } else { break };
 	}
 
-	// while self.desired.len() < self.height {
-	//     self.desired.push_back (
-	// 	ScreenLine::blank()
-	//     )
-	// }
+	while self.desired.len() < self.height {
+	    self.desired.push_back (
+		ScreenLine::blank()
+	    )
+	}
     }
 
     pub fn initialize(&self) {
@@ -157,61 +146,93 @@ impl TerminalScreen {
 
 #[derive(Clone, PartialEq)]
 pub struct ScreenLine {
-    status: LineStatus,
-    text: String,
+    line: Line,
 }
 
 impl ScreenLine {
     pub fn from_prompt(prompt: &str) -> Self {
 	Self {
-	    status: LineStatus::Prompt,
-	    text: prompt.to_string(),
+	    line: Line::Prompt(
+		PromptLine { text: prompt.to_owned() }
+	    )
 	}
     }
 
     pub fn from_feedback(feedback: &str) -> Self {
 	Self {
-	    status: LineStatus::Feedback,
-	    text: feedback.to_string(),
+	    line: Line::Feedback(
+		FeedbackLine { text: feedback.to_owned() }
+	    )
 	}
     }
 
     pub fn blank() -> Self {
 	Self {
-	    status: LineStatus::Blank,
-	    text: "".to_string(),
+	    line: Line::Blank,
 	}
+    }
+
+    pub fn print(&self, stdout: &mut Stdout) -> Result<(), Error> {
+	match &self.line {
+	    Line::Buffer(buffer) => {
+		queue!(stdout, Print(&buffer.text))?
+	    },
+	    Line::Prompt(prompt) => {
+		queue!(
+		    stdout,
+		    Print(">"),
+		    cursor::MoveToColumn(CURSOR_START),
+		    Print(&prompt.text),
+		    Show,
+		)?
+	    },
+	    Line::Feedback(feedback) => {
+		queue!(
+		    stdout,
+		    Print("¡"),
+		    cursor::MoveToColumn(CURSOR_START),
+		    Print(&feedback.text),
+		    Hide,
+		)?
+	    },
+	    Line::Blank => {
+		queue!(stdout, Print("~"))?
+	    },
+	}
+
+	Ok(())
     }
 }
 
 impl From<String> for ScreenLine {
     fn from(text: String) -> Self {
 	ScreenLine {
-	    status: LineStatus::Saved,
-	    text,
+	    line: Line::Buffer(
+		BufferLine { text }
+	    )
 	}
     }
 }
 
 #[derive(Clone, PartialEq)]
-pub enum LineStatus {
+pub enum Line {
+    Buffer(BufferLine),
+    Prompt(PromptLine),
+    Feedback(FeedbackLine),
     Blank,
-    Saved,
-    Unsaved,
-    Prompt,
-    Feedback,
-    Extension,
 }
 
-impl fmt::Display for LineStatus {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-	let status = match self {
-	    Self::Blank => "~",
-	    Self::Saved | Self::Extension => " ",
-	    Self::Unsaved => "u",
-	    Self::Prompt => ">",
-	    Self::Feedback => "¡",
-	};
-	formatter.write_str(status)
-    }
+#[derive(Clone, PartialEq)]
+pub struct BufferLine {
+    text: String,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct PromptLine {
+    text: String,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct FeedbackLine {
+    text: String,
 }
