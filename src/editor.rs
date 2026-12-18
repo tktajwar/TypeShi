@@ -42,6 +42,9 @@ impl Editor {
 	    match (modifiers, code) {
 		(KeyModifiers::CONTROL, Char('q')) => break,
 
+		(KeyModifiers::CONTROL, Char('m')) |
+		(KeyModifiers::NONE, KeyCode::Enter) => self.parse_command(),
+
 		(KeyModifiers::CONTROL, Char('p')) |
 		(KeyModifiers::NONE, KeyCode::Up) => self.buffer.previous_line(),
 
@@ -108,6 +111,10 @@ impl Editor {
 
     pub fn load_welcome_message(&mut self) {
 	self.buffer.load_welcome_message();
+    }
+
+    fn parse_command(&mut self) {
+	self.buffer.clear_prompt();
     }
 }
 

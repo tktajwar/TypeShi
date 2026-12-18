@@ -152,8 +152,13 @@ impl FileBuffer {
 	self.cursor_x = self.prompt.len();
     }
 
-    pub fn clear_feedback(&mut self) {
+    fn clear_feedback(&mut self) {
 	self.feedback = None;
+    }
+
+    pub fn clear_prompt(&mut self) {
+	self.prompt.clear();
+	self.end_of_prompt();
     }
 }
 
@@ -162,6 +167,7 @@ pub enum BufferFeedback {
     EndOfBuffer,
     BeginningOfPrompt,
     EndOfPrompt,
+    CommandNotFound,
 }
 
 impl fmt::Display for BufferFeedback {
@@ -171,6 +177,7 @@ impl fmt::Display for BufferFeedback {
 	    BufferFeedback::EndOfBuffer => "End of buffer.",
 	    BufferFeedback::BeginningOfPrompt => "Beginning of prompt.",
 	    BufferFeedback::EndOfPrompt => "End of prompt.",
+	    BufferFeedback::CommandNotFound => "Command not found.",
 	};
 	formatter.write_str(feedback)
     }
