@@ -168,6 +168,7 @@ pub enum BufferFeedback {
     BeginningOfPrompt,
     EndOfPrompt,
     CommandNotFound,
+    EmptyPrompt
 }
 
 impl fmt::Display for BufferFeedback {
@@ -178,6 +179,7 @@ impl fmt::Display for BufferFeedback {
 	    BufferFeedback::BeginningOfPrompt => "Beginning of prompt.",
 	    BufferFeedback::EndOfPrompt => "End of prompt.",
 	    BufferFeedback::CommandNotFound => "Command not found.",
+	    BufferFeedback::EmptyPrompt => "Prompt is empty.",
 	};
 	formatter.write_str(feedback)
     }
