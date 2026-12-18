@@ -24,6 +24,8 @@ pub struct TerminalScreen {
     pub height: usize,
     pub cursor_x: u16,
     pub cursor_y: u16,
+    pub old_cursor_x: u16,
+    pub old_cursor_y: u16,
     pub desired: VecDeque<ScreenLine>,
     pub rendered: VecDeque<ScreenLine>,
 }
@@ -42,6 +44,8 @@ impl TerminalScreen {
 	    height,
 	    cursor_x: 0,
 	    cursor_y: 0,
+	    old_cursor_x: 0,
+	    old_cursor_y: 0,
 	    desired: VecDeque::new(),
 	    rendered: VecDeque::new(),
 	}
@@ -77,8 +81,16 @@ impl TerminalScreen {
 	    );
 	}
 
-	let _ = self.sync_cursor(&mut stdout);
-	let _ = stdout.flush();
+	if changed
+	    || self.cursor_x != self.old_cursor_x
+	    || self.cursor_y != self.old_cursor_y {
+		let _ = self.sync_cursor(&mut stdout);
+		changed = true;
+	    }
+
+	if changed {
+	    let _ = stdout.flush();
+	}
 
 	self.rendered = self.desired.clone();
     }
@@ -137,7 +149,10 @@ impl TerminalScreen {
     }
 
     #[inline]
-    fn sync_cursor(&self, stdout: &mut Stdout) -> Result<(), Error> {
+    fn sync_cursor(&mut self, stdout: &mut Stdout) -> Result<(), Error> {
+	self.old_cursor_x = self.cursor_x;
+	self.old_cursor_y = self.cursor_y;
+
 	queue!(
 	    stdout,
 	    cursor::MoveTo( self.cursor_x, self.cursor_y ),
