@@ -8,8 +8,8 @@ mod buffer;
 mod parser;
 mod screen;
 
-use buffer::FileBuffer;
-use parser::parse_command;
+use buffer::{BufferFeedback, FileBuffer};
+use parser::ParseResult;
 use screen::TerminalScreen;
 
 pub struct Editor {
@@ -46,7 +46,10 @@ impl Editor {
 
 		(KeyModifiers::CONTROL, Char('m')) |
 		(KeyModifiers::NONE, KeyCode::Enter) => {
-		    parse_command(&mut self.buffer)
+		    let res = ParseResult::from(&self.buffer.prompt);
+		    self.buffer.clear_prompt();
+		    if res == ParseResult::Quit { break; }
+		    self.run_command(res);
 		},
 
 		(KeyModifiers::CONTROL, Char('p')) |
@@ -115,6 +118,16 @@ impl Editor {
 
     pub fn load_welcome_message(&mut self) {
 	self.buffer.load_welcome_message();
+    }
+
+    fn run_command(&mut self, parse_result: ParseResult) {
+	let feedback = match parse_result {
+	    ParseResult::Quit => return,
+	    ParseResult::CommandNotFound => BufferFeedback::CommandNotFound,
+	    ParseResult::EmptyPrompt => BufferFeedback::EmptyPrompt,
+	};
+
+	self.buffer.feedback = Some(feedback);
     }
 }
 
