@@ -1,19 +1,38 @@
 #[derive(PartialEq)]
 pub enum ParseResult {
-    Quit,
     CommandNotFound,
     EmptyPrompt,
+    ParseFailure(String),
+    LexFailure(String),
+    UnexpectedArgument(String),
+    Quit,
 }
 
 impl From<&String> for ParseResult {
     fn from(prompt: &String) -> Self {
-	match prompt.split(" ").next() {
-	    Some("quit") => Self::Quit,
-	    Some(s) => {
-		if s.is_empty() {
-		    Self::EmptyPrompt
-		} else {
-		    Self::CommandNotFound
+	use Token::*;
+
+	if prompt.is_empty() {
+	    return Self::EmptyPrompt;
+	}
+
+	let tokens = match lex(prompt) {
+	    Ok(tokens) => tokens,
+	    Err(e) => return Self::LexFailure(e),
+	};
+
+	match &tokens[..] {
+	    [Word(c)] if *c == "quit" => Self::Quit,
+	    [Word(c), ..] if *c == "quit" => Self::UnexpectedArgument (
+		"Quit takes no argument".to_string()
+	    ),
+	    _ => {
+		Self::CommandNotFound
+	    },
+	}
+    }
+}
+
 enum Token {
     Word(String),
     Number(i64),
