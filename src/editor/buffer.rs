@@ -144,6 +144,19 @@ impl FileBuffer {
 	}
     }
 
+    pub fn go_to_line(&mut self, line: usize, height: usize) {
+	if line > self.file.len() {
+	    self.feedback = Some(BufferFeedback::LineDoesNotExist(line));
+	    return
+	}
+	if line < height {
+	    self.cursor_y = line;
+	    self.scroll = 0;
+	} else {
+	    self.scroll = line.saturating_sub(self.cursor_y);
+	}
+    }
+
     pub fn beginning_of_prompt(&mut self) {
 	self.cursor_x = 0;
     }
@@ -172,6 +185,8 @@ pub enum BufferFeedback {
     ParseFailure(String),
     LexFailure(String),
     UnexpectedArgument(String),
+    MissingArgument(String),
+    LineDoesNotExist(usize),
 }
 
 impl fmt::Display for BufferFeedback {
@@ -187,6 +202,12 @@ impl fmt::Display for BufferFeedback {
 	    BufferFeedback::LexFailure(s) => &format!("Lex failure: {s}"),
 	    BufferFeedback::UnexpectedArgument(s) => {
 		&format!("Unexpected Argument: {s}")
+	    },
+	    BufferFeedback::MissingArgument(s) => {
+		&format!("Missing Argument: {s}")
+	    },
+	    BufferFeedback::LineDoesNotExist(line) => {
+		&format!("Line {line} does not exist")
 	    },
 	};
 	formatter.write_str(feedback)

@@ -123,12 +123,25 @@ impl Editor {
     fn run_command(&mut self, parse_result: ParseResult) {
 	use ParseResult::*;
 	let feedback = match parse_result {
-	    Quit => return,
 	    CommandNotFound => BufferFeedback::CommandNotFound,
 	    EmptyPrompt => BufferFeedback::EmptyPrompt,
 	    ParseFailure(s) => BufferFeedback::ParseFailure(s),
 	    LexFailure(s) => BufferFeedback::LexFailure(s),
 	    UnexpectedArgument(s) => BufferFeedback::UnexpectedArgument(s),
+	    MissingArgument(s) => BufferFeedback::MissingArgument(s),
+	    Quit => return,
+	    GoTo(n) => {
+		self.buffer.go_to_line(n, self.screen.height);
+		return
+	    },
+	    GoToBeginning => {
+		self.buffer.beginning();
+		return
+	    }
+	    GoToEnd => {
+		self.buffer.end(self.screen.height);
+		return
+	    }
 	};
 
 	self.buffer.feedback = Some(feedback);

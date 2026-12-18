@@ -5,7 +5,11 @@ pub enum ParseResult {
     ParseFailure(String),
     LexFailure(String),
     UnexpectedArgument(String),
+    MissingArgument(String),
     Quit,
+    GoTo(usize),
+    GoToBeginning,
+    GoToEnd,
 }
 
 impl From<&String> for ParseResult {
@@ -25,6 +29,40 @@ impl From<&String> for ParseResult {
 	    [Word(c)] if *c == "quit" => Self::Quit,
 	    [Word(c), ..] if *c == "quit" => Self::UnexpectedArgument (
 		"Quit takes no argument".to_string()
+	    ),
+	    [Word(c), Word(u), Word(p), Number(n)] if *c == "go"
+		&& *u == "to" => {
+		if *p != "line" {
+		    return Self::UnexpectedArgument (
+			"Invlid go-to unit (use 'line')".to_string()
+		    )
+		}
+		if *n < 0 {
+		    return Self::UnexpectedArgument (
+			"Line number cannot be negative".to_string()
+		    )
+		}
+		Self::GoTo(*n as usize)
+	    },
+	    [Word(c), Word(u), Word(d)] if *c == "go"
+		&& *u == "to" => {
+		    match d.as_str() {
+			"beginning" | "beg" => Self::GoToBeginning,
+			"end" => Self::GoToEnd,
+			_ => Self::UnexpectedArgument (
+			    "Invalid go-to argument".to_string()
+			),
+		    }
+		},
+	    [Word(c)] if *c == "go" => Self::MissingArgument (
+		"Go-to requires an unit and a number".to_string()
+	    ),
+	    [Word(c), Word(u)] if *c == "go"
+		&& *u == "to" => Self::MissingArgument (
+		    "Go-to requires an unit and a number".to_string()
+		),
+	    [Word(c), ..] if *c == "go" => Self::UnexpectedArgument (
+		"Invalid go-to argument".to_string()
 	    ),
 	    _ => {
 		Self::CommandNotFound
