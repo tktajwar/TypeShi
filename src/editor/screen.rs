@@ -1,5 +1,6 @@
-use std::io::{Write, stdout, Stdout, Error};
 use std::collections::VecDeque;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::{Write, stdout, Stdout, Error};
 
 use crossterm::{cursor, queue};
 use crossterm::cursor::{Hide,Show};
@@ -144,32 +145,45 @@ impl TerminalScreen {
     }
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub struct ScreenLine {
+    hash: u64,
     line: Line,
 }
 
 impl ScreenLine {
     pub fn from_prompt(prompt: &str) -> Self {
+	let line = Line::Prompt(
+	    PromptLine { text: prompt.to_owned() }
+	);
 	Self {
-	    line: Line::Prompt(
-		PromptLine { text: prompt.to_owned() }
-	    )
+	    hash: ScreenLine::hash_line(&line),
+	    line,
 	}
     }
 
     pub fn from_feedback(feedback: &str) -> Self {
+	let line = Line::Feedback(
+	    FeedbackLine { text: feedback.to_owned() }
+	);
 	Self {
-	    line: Line::Feedback(
-		FeedbackLine { text: feedback.to_owned() }
-	    )
+	    hash: Self::hash_line(&line),
+	    line,
 	}
     }
 
     pub fn blank() -> Self {
+	let line = Line::Blank;
 	Self {
-	    line: Line::Blank,
+	    hash: Self::hash_line(&line),
+	    line,
 	}
+    }
+
+    fn hash_line(line: &Line) -> u64 {
+	let mut hasher = DefaultHasher::new();
+	line.hash(&mut hasher);
+	hasher.finish()
     }
 
     pub fn print(&self, stdout: &mut Stdout) -> Result<(), Error> {
@@ -206,15 +220,23 @@ impl ScreenLine {
 
 impl From<String> for ScreenLine {
     fn from(text: String) -> Self {
-	ScreenLine {
-	    line: Line::Buffer(
-		BufferLine { text }
-	    )
+	let line = Line::Buffer(
+	    BufferLine { text }
+	);
+	Self {
+	    hash: Self::hash_line(&line),
+	    line,
 	}
     }
 }
 
-#[derive(Clone, PartialEq)]
+impl PartialEq for ScreenLine {
+    fn eq(&self, other: &Self) -> bool {
+	self.hash == other.hash
+    }
+}
+
+#[derive(Clone, Hash)]
 pub enum Line {
     Buffer(BufferLine),
     Prompt(PromptLine),
@@ -222,17 +244,17 @@ pub enum Line {
     Blank,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Hash)]
 pub struct BufferLine {
     text: String,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Hash)]
 pub struct PromptLine {
     text: String,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Hash)]
 pub struct FeedbackLine {
     text: String,
 }
