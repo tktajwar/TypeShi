@@ -1,3 +1,4 @@
+use std::cmp::min;
 use std::error::Error;
 use std::fmt;
 
@@ -53,6 +54,17 @@ impl FileBuffer {
 
     pub fn line_at(&self, y: usize) -> Option<&String> {
 	self.file.get(y)
+    }
+
+    pub fn lines(&self, height: usize) -> impl Iterator<Item = &String> {
+	let start = self.scroll;
+	let end = min(start + height, self.file.len());
+
+	if let Some(lines) = self.file.get(start..end) {
+	    lines.iter()
+	} else {
+	    [].iter()
+	}
     }
 
     pub fn insert_to_prompt(&mut self, c: char) {

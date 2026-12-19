@@ -22,6 +22,7 @@ const CURSOR_START: u16 = 2;
 pub struct TerminalScreen {
     pub width: usize,
     pub height: usize,
+    pub buffer_height: usize,
     pub cursor_x: u16,
     pub cursor_y: u16,
     pub old_cursor_x: u16,
@@ -42,6 +43,7 @@ impl TerminalScreen {
 	Self {
 	    width,
 	    height,
+	    buffer_height: height.saturating_sub(1),
 	    cursor_x: 0,
 	    cursor_y: 0,
 	    old_cursor_x: 0,
@@ -90,20 +92,19 @@ impl TerminalScreen {
 
 	if changed {
 	    let _ = stdout.flush();
+	    self.rendered = self.desired.clone();
 	}
-
-	self.rendered = self.desired.clone();
     }
 
     pub fn capture_buffer(&mut self, buffer: &FileBuffer) {
 	self.desired.clear();
 
-	for y in buffer.scroll .. buffer.scroll + buffer.cursor_y {
-	    if let Some(line) = buffer.line_at(y) {
-		self.desired.push_back (
-		    ScreenLine::from(line.to_owned())
-		);
-	    } else { break };
+	let mut lines_iter = buffer.lines(self.buffer_height);
+
+	for line in lines_iter.by_ref().take(buffer.cursor_y) {
+	    self.desired.push_back (
+		ScreenLine::from(line.to_owned())
+	    );
 	}
 
 	if let Some(feedback) = &buffer.feedback {
@@ -116,22 +117,20 @@ impl TerminalScreen {
 	    );
 	}
 
-	self.cursor_x = buffer.cursor_x as u16 + CURSOR_START;
-	self.cursor_y = buffer.cursor_y as u16;
-
-	for y in  (buffer.scroll + buffer.cursor_y) .. (buffer.scroll + self.height) {
-	    if let Some(line) = buffer.line_at(y) {
-		self.desired.push_back (
-		    ScreenLine::from(line.to_owned())
-		);
-	    } else { break };
+	for line in lines_iter {
+	    self.desired.push_back (
+		ScreenLine::from(line.to_owned())
+	    );
 	}
 
-	while self.desired.len() < self.height {
+	while self.desired.len() < self.buffer_height {
 	    self.desired.push_back (
 		ScreenLine::blank()
 	    )
 	}
+
+	self.cursor_x = buffer.cursor_x as u16 + CURSOR_START;
+	self.cursor_y = buffer.cursor_y as u16;
     }
 
     pub fn initialize(&self) {

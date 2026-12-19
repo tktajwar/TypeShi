@@ -57,7 +57,7 @@ impl Editor {
 
 		(KeyModifiers::CONTROL, Char('n')) |
 		(KeyModifiers::NONE, KeyCode::Down)=> self.buffer.next_line(
-		    self.screen.height
+		    self.screen.buffer_height
 		),
 
 		(KeyModifiers::CONTROL, Char('b')) |
@@ -68,7 +68,7 @@ impl Editor {
 
 		(KeyModifiers::ALT, Char('<')) => self.buffer.beginning(),
 		(KeyModifiers::ALT, Char('>')) => self.buffer.end(
-		    self.screen.height
+		    self.screen.buffer_height
 		),
 
 		(KeyModifiers::CONTROL, Char('a')) => {
@@ -131,7 +131,7 @@ impl Editor {
 	    MissingArgument(s) => BufferFeedback::MissingArgument(s),
 	    Quit => return,
 	    GoTo(n) => {
-		self.buffer.go_to_line(n, self.screen.height);
+		self.buffer.go_to_line(n, self.screen.buffer_height);
 		return
 	    },
 	    GoToBeginning => {
@@ -139,7 +139,7 @@ impl Editor {
 		return
 	    }
 	    GoToEnd => {
-		self.buffer.end(self.screen.height);
+		self.buffer.end(self.screen.buffer_height);
 		return
 	    }
 	};
