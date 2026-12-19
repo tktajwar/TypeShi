@@ -185,6 +185,43 @@ impl FileBuffer {
 	self.prompt.clear();
 	self.end_of_prompt();
     }
+
+    pub fn insert_at_line (
+	&mut self,
+	line_number: usize,
+	line: String,
+    ) {
+	if line_number > self.file.len() {
+	    self.feedback = Some(
+		BufferFeedback::LineDoesNotExist(line_number)
+	    );
+	    return
+	}
+
+	self.file.insert(line_number, line);
+    }
+
+    pub fn insert_line_at_cursor (
+	&mut self,
+	line: String,
+    ) {
+	self.insert_at_line(self.cursor_y, line);
+    }
+
+    pub fn delete_at_line (&mut self, line_number: usize) {
+	if line_number > self.file.len() {
+	    self.feedback = Some(
+		BufferFeedback::LineDoesNotExist(line_number)
+	    );
+	    return
+	}
+
+	self.file.remove(self.cursor_y);
+    }
+
+    pub fn delete_line_at_cursor (&mut self) {
+	self.delete_at_line(self.cursor_y);
+    }
 }
 
 pub enum BufferFeedback {

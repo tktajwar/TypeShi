@@ -10,6 +10,8 @@ pub enum ParseResult {
     GoTo(usize),
     GoToBeginning,
     GoToEnd,
+    InsertLine(String),
+    InsertLineAt(usize, String),
 }
 
 impl From<&String> for ParseResult {
@@ -30,6 +32,7 @@ impl From<&String> for ParseResult {
 	    [Word(c), ..] if *c == "quit" => Self::UnexpectedArgument (
 		"Quit takes no argument".to_string()
 	    ),
+
 	    [Word(c), Word(u), Word(p), Number(n)] if *c == "go"
 		&& *u == "to" => {
 		if *p != "line" {
@@ -64,6 +67,23 @@ impl From<&String> for ParseResult {
 	    [Word(c), ..] if *c == "go" => Self::UnexpectedArgument (
 		"Invalid go-to argument".to_string()
 	    ),
+
+	    [Word(c), Quoted(line)] if *c == "insert" => Self::InsertLine (
+		line.to_string()
+	    ),
+	    [Word(c), Word(at), Number(line_number), Quoted(line)]
+		if *c == "insert"
+		&& *at == "at"  => Self::InsertLineAt (
+		    *line_number as usize,
+		    line.to_string(),
+		),
+	    [Word(c)] if *c == "insert" => Self::MissingArgument (
+		"Insert expects a line".to_string()
+	    ),
+	    [Word(c), ..] if *c == "insert" => Self::UnexpectedArgument (
+		"Invalid insert argument".to_string()
+	    ),
+
 	    [Word(c)] | [Word(c), ..] => {Self::CommandNotFound(c.to_string())},
 	    [] => {Self::EmptyPrompt},
 	    [Number(_), ..] => {Self::SyntaxError(

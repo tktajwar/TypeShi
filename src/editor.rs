@@ -137,11 +137,19 @@ impl Editor {
 	    GoToBeginning => {
 		self.buffer.beginning();
 		return
-	    }
+	    },
 	    GoToEnd => {
 		self.buffer.end(self.screen.buffer_height);
 		return
-	    }
+	    },
+	    InsertLine(line) => {
+		self.buffer.insert_line_at_cursor(line);
+		return
+	    },
+	    InsertLineAt(line_number, line) => {
+		self.buffer.insert_at_line(line_number, line);
+		return
+	    },
 	};
 
 	self.buffer.feedback = Some(feedback);
