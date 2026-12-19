@@ -123,9 +123,9 @@ impl Editor {
     fn run_command(&mut self, parse_result: ParseResult) {
 	use ParseResult::*;
 	let feedback = match parse_result {
-	    CommandNotFound => BufferFeedback::CommandNotFound,
+	    CommandNotFound(s) => BufferFeedback::CommandNotFound(s),
 	    EmptyPrompt => BufferFeedback::EmptyPrompt,
-	    ParseFailure(s) => BufferFeedback::ParseFailure(s),
+	    SyntaxError(s) => BufferFeedback::SyntaxError(s),
 	    LexFailure(s) => BufferFeedback::LexFailure(s),
 	    UnexpectedArgument(s) => BufferFeedback::UnexpectedArgument(s),
 	    MissingArgument(s) => BufferFeedback::MissingArgument(s),

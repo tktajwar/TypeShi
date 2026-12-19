@@ -192,9 +192,9 @@ pub enum BufferFeedback {
     EndOfBuffer,
     BeginningOfPrompt,
     EndOfPrompt,
-    CommandNotFound,
+    CommandNotFound(String),
     EmptyPrompt,
-    ParseFailure(String),
+    SyntaxError(String),
     LexFailure(String),
     UnexpectedArgument(String),
     MissingArgument(String),
@@ -208,9 +208,11 @@ impl fmt::Display for BufferFeedback {
 	    BufferFeedback::EndOfBuffer => "End of buffer.",
 	    BufferFeedback::BeginningOfPrompt => "Beginning of prompt.",
 	    BufferFeedback::EndOfPrompt => "End of prompt.",
-	    BufferFeedback::CommandNotFound => "Command not found.",
+	    BufferFeedback::CommandNotFound(s) => &format!(
+		"Command not found: {s}"
+	    ),
 	    BufferFeedback::EmptyPrompt => "Prompt is empty.",
-	    BufferFeedback::ParseFailure(s) => &format!("Parse failure: {s}"),
+	    BufferFeedback::SyntaxError(s) => &format!("Syntax error: {s}"),
 	    BufferFeedback::LexFailure(s) => &format!("Lex failure: {s}"),
 	    BufferFeedback::UnexpectedArgument(s) => {
 		&format!("Unexpected Argument: {s}")

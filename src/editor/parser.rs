@@ -1,8 +1,8 @@
 #[derive(PartialEq)]
 pub enum ParseResult {
-    CommandNotFound,
+    CommandNotFound(String),
     EmptyPrompt,
-    ParseFailure(String),
+    SyntaxError(String),
     LexFailure(String),
     UnexpectedArgument(String),
     MissingArgument(String),
@@ -64,9 +64,17 @@ impl From<&String> for ParseResult {
 	    [Word(c), ..] if *c == "go" => Self::UnexpectedArgument (
 		"Invalid go-to argument".to_string()
 	    ),
-	    _ => {
-		Self::CommandNotFound
-	    },
+	    [Word(c)] | [Word(c), ..] => {Self::CommandNotFound(c.to_string())},
+	    [] => {Self::EmptyPrompt},
+	    [Number(_), ..] => {Self::SyntaxError(
+		"Command cannot start with a number".to_string()
+	    )},
+	    [Quoted(_), ..] => {Self::SyntaxError(
+		"Command cannot start with a quoted string".to_string()
+	    )},
+	    [Shell(_), ..] => {Self::SyntaxError(
+		"Command cannot start with a shell string".to_string()
+	    )},
 	}
     }
 }
