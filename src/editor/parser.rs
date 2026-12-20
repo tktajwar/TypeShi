@@ -99,14 +99,15 @@ impl From<&String> for ParseResult {
     }
 }
 
-enum Token {
+#[derive(Debug)]
+pub enum Token {
     Word(String),
     Number(i64),
     Quoted(String),
     Shell(String),
 }
 
-fn lex(prompt: &str) -> Result<Vec<Token>, String> {
+pub fn lex(prompt: &str) -> Result<Vec<Token>, String> {
     let mut chars = prompt.chars().peekable();
     let mut tokens = Vec::new();
 

@@ -4,9 +4,9 @@ use crossterm::event::{
     read, Event::Key, KeyCode::{self,Char}, KeyEvent, KeyModifiers
 };
 
-mod buffer;
-mod parser;
-mod screen;
+pub mod buffer;
+pub mod parser;
+pub mod screen;
 
 use buffer::{BufferFeedback, FileBuffer};
 use parser::ParseResult;
