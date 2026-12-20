@@ -1,4 +1,4 @@
-mod editor;
+use TypeShi::editor;
 
 fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
