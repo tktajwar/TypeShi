@@ -3,13 +3,6 @@
 version = 4
 
 [[package]]
-name = "TypeShi"
-version = "0.1.0"
-dependencies = [
- "crossterm",
-]
-
-[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -273,6 +266,13 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "typeshi"
+version = "0.1.0"
+dependencies = [
+ "crossterm",
 ]
 
 [[package]]
