@@ -229,6 +229,7 @@ pub enum BufferFeedback {
     EndOfBuffer,
     BeginningOfPrompt,
     EndOfPrompt,
+    CommandHelp(String),
     CommandNotFound(String),
     EmptyPrompt,
     SyntaxError(String),

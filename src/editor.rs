@@ -129,6 +129,7 @@ impl Editor {
 	    LexFailure(s) => BufferFeedback::LexFailure(s),
 	    UnexpectedArgument(s) => BufferFeedback::UnexpectedArgument(s),
 	    MissingArgument(s) => BufferFeedback::MissingArgument(s),
+	    Help(s) => BufferFeedback::CommandHelp(s),
 	    Quit => return,
 	    GoTo(n) => {
 		self.buffer.go_to_line(n, self.screen.buffer_height);
