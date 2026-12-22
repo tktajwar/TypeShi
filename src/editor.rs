@@ -9,7 +9,7 @@ pub mod parser;
 pub mod screen;
 
 use buffer::{BufferFeedback, FileBuffer};
-use parser::ParseResult;
+use parser::{ParseResult, ParseError};
 use screen::TerminalScreen;
 
 pub struct Editor {
@@ -46,9 +46,9 @@ impl Editor {
 
 		(KeyModifiers::CONTROL, Char('m')) |
 		(KeyModifiers::NONE, KeyCode::Enter) => {
-		    let res = ParseResult::from(&self.buffer.prompt);
+		    let res = ParseResult::try_from(&self.buffer.prompt);
 		    self.buffer.clear_prompt();
-		    if res == ParseResult::Quit { break; }
+		    if res == Ok(ParseResult::Quit) { break; }
 		    self.run_command(res);
 		},
 
@@ -120,40 +120,47 @@ impl Editor {
 	self.buffer.load_welcome_message();
     }
 
-    fn run_command(&mut self, parse_result: ParseResult) {
+    fn run_command(
+	&mut self,
+	parse_result: Result<ParseResult, ParseError>,
+    ) {
 	use ParseResult::*;
-	let feedback = match parse_result {
-	    CommandNotFound(s) => BufferFeedback::CommandNotFound(s),
-	    EmptyPrompt => BufferFeedback::EmptyPrompt,
-	    SyntaxError(s) => BufferFeedback::SyntaxError(s),
-	    LexFailure(s) => BufferFeedback::LexFailure(s),
-	    UnexpectedArgument(s) => BufferFeedback::UnexpectedArgument(s),
-	    MissingArgument(s) => BufferFeedback::MissingArgument(s),
-	    Help(s) => BufferFeedback::CommandHelp(s),
-	    Quit => return,
-	    GoTo(n) => {
-		self.buffer.go_to_line(n as usize, self.screen.buffer_height);
-		return
-	    },
-	    GoToBeginning => {
-		self.buffer.beginning();
-		return
-	    },
-	    GoToEnd => {
-		self.buffer.end(self.screen.buffer_height);
-		return
-	    },
-	    InsertLine(line) => {
-		self.buffer.insert_line_at_cursor(line);
-		return
-	    },
-	    InsertLineAt(line_number, line) => {
-		self.buffer.insert_at_line(line_number as usize, line);
-		return
-	    },
-	};
+	use ParseError::*;
 
-	self.buffer.feedback = Some(feedback);
+	if let Err(e) = parse_result {
+	    self.buffer.feedback = Some ( match e {
+		CommandNotFound(s) => BufferFeedback::CommandNotFound(s),
+		EmptyPrompt => BufferFeedback::EmptyPrompt,
+		SyntaxError(s) => BufferFeedback::SyntaxError(s),
+		LexFailure(s) => BufferFeedback::LexFailure(s),
+		UnexpectedArgument(s) => BufferFeedback::UnexpectedArgument(s),
+		MissingArgument(s) => BufferFeedback::MissingArgument(s),
+	    } );
+	} else if let Ok(result) = parse_result {
+	    match result {
+		Quit => (),
+		Help(s) => {
+		    self.buffer.feedback = Some (
+			BufferFeedback::CommandHelp(s)
+		    )
+		},
+		GoTo(n) => {
+		    self.buffer.go_to_line(n as usize, self.screen.buffer_height);
+		},
+		GoToBeginning => {
+		    self.buffer.beginning();
+		},
+		GoToEnd => {
+		    self.buffer.end(self.screen.buffer_height);
+		},
+		InsertLine(line) => {
+		    self.buffer.insert_line_at_cursor(line);
+		},
+		InsertLineAt(line_number, line) => {
+		    self.buffer.insert_at_line(line_number as usize, line);
+		},
+	    };
+	}
     }
 }
 

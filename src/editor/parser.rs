@@ -3,10 +3,10 @@ macro_rules! match_subcommand {
 	$cmd:ident, $rest:ident : $command:literal => $result:expr
     ) => {
 	match $rest {
-	    [] => $result,
-	    _ => Self::UnexpectedArgument (
+	    [] => Ok($result),
+	    _ => Err(ParseError::UnexpectedArgument (
 		format!("Command {} takes no argument", $command)
-	    ),
+	    )),
 	}
     };
 
@@ -14,10 +14,10 @@ macro_rules! match_subcommand {
 	$cmd:ident, $rest:ident : $command:literal, N => $result:expr
     ) => {
 	match $rest {
-	    [ Number(n) ] => $result(*n),
-	    _ => Self::UnexpectedArgument (
+	    [ Number(n) ] => Ok($result(*n)),
+	    _ => Err(ParseError::UnexpectedArgument (
 		format!("Command {} takes a number", $command)
-	    ),
+	    )),
 	}
     };
 
@@ -25,10 +25,10 @@ macro_rules! match_subcommand {
 	$cmd:ident, $rest:ident : $command:literal, N, S => $result:expr
     ) => {
 	match $rest {
-	    [ Number(n), Quoted(s) ] => $result(*n, s.to_string()),
-	    _ => Self::UnexpectedArgument (
+	    [ Number(n), Quoted(s) ] => Ok($result(*n, s.to_string())),
+	    _ => Err(ParseError::UnexpectedArgument (
 		format!("Command {} takes a number and a string", $command)
-	    ),
+	    )),
 	}
     };
 
@@ -36,10 +36,10 @@ macro_rules! match_subcommand {
 	$cmd:ident, $rest:ident : $command:literal, S => $result:expr
     ) => {
 	match $rest {
-	    [ Quoted(s) ] => $result(s.to_string()),
-	    _ => Self::UnexpectedArgument (
+	    [ Quoted(s) ] => Ok($result(s.to_string())),
+	    _ => Err(ParseError::UnexpectedArgument (
 		format!("Command {} takes a string", $command)
-	    ),
+	    )),
 	}
     };
 }
@@ -64,50 +64,44 @@ macro_rules! match_cmd {
 	    )*
 		"help" | "h" => {
 		    match $rest {
-			[] => Self::Help (
+			[] => Ok(Self::Help (
 			    "Run help followed by a command name".to_string()
-			),
+			)),
 			[Word(w)] => {
 			    match w.as_str() {
 				$(
-				    $command $(|$alt)* => Self::Help (
+				    $command $(|$alt)* => Ok(Self::Help (
 					format!("{}", $help)
-				    ),
+				    )),
 				)*
-				    "help" | "h" => Self::Help (
+				    "help" | "h" => Ok(Self::Help (
 					"Shows you help message for a command"
 					    .to_string()
-				    ),
-				    _ => Self::CommandNotFound (
+				    )),
+				    _ => Err(ParseError::CommandNotFound (
 					format!("{}", w)
-				    ),
+				    )),
 			    }
 			},
-			[Word(_), _] => Self::UnexpectedArgument (
+			[Word(_), _] => Err(ParseError::UnexpectedArgument (
 			    "Command help only takes one argument"
 				.to_string()
-			),
-			_ => Self::UnexpectedArgument (
+			)),
+			_ => Err(ParseError::UnexpectedArgument (
 			    "Command help must be followed by another command name"
 				.to_string()
-			),
+			)),
 		    }
 		},
-	    _ => Self::CommandNotFound(
+	    _ => Err(ParseError::CommandNotFound(
 		format!("{}", $cmd)
-	    ),
+	    )),
 	}
     }
 }
 
 #[derive(PartialEq)]
 pub enum ParseResult {
-    CommandNotFound(String),
-    EmptyPrompt,
-    SyntaxError(String),
-    LexFailure(String),
-    UnexpectedArgument(String),
-    MissingArgument(String),
     Quit,
     GoTo(i64),
     GoToBeginning,
@@ -117,37 +111,49 @@ pub enum ParseResult {
     Help(String),
 }
 
-impl From<&String> for ParseResult {
-    fn from(prompt: &String) -> Self {
+#[derive(PartialEq)]
+pub enum ParseError {
+    CommandNotFound(String),
+    EmptyPrompt,
+    SyntaxError(String),
+    LexFailure(String),
+    UnexpectedArgument(String),
+    MissingArgument(String),
+}
+
+impl TryFrom<&String> for ParseResult {
+    type Error = ParseError;
+
+    fn try_from(prompt: &String) -> Result<Self, Self::Error> {
 	use Token::*;
 
 	if prompt.is_empty() {
-	    return Self::EmptyPrompt;
+	    return Err(ParseError::EmptyPrompt);
 	}
 
 	let tokens = match lex(prompt) {
 	    Ok(tokens) => tokens,
-	    Err(e) => return Self::LexFailure(e),
+	    Err(e) => return Err(ParseError::LexFailure(e)),
 	};
 
 	let cmd = match tokens.first() {
 	    Some(Word(w)) => w.as_str(),
 	    Some(Token::Number(_)) => {
-		return Self::SyntaxError(
+		return Err(ParseError::SyntaxError(
 		    "Command cannot start with a number".to_string()
-		)
+		))
 	    },
 	    Some(Token::Quoted(_)) => {
-		return Self::SyntaxError(
+		return Err(ParseError::SyntaxError(
 		    "Command cannot start with a quoted string".to_string()
-		)
+		))
 	    },
 	    Some(Token::Shell(_))  => {
-		return Self::SyntaxError(
+		return Err(ParseError::SyntaxError(
 		    "Command cannot start with a shell call".to_string()
-		)
+		))
 	    },
-	    None => return Self::EmptyPrompt,
+	    None => return Err(ParseError::EmptyPrompt),
 	};
 
 	let rest = &tokens[1..];
