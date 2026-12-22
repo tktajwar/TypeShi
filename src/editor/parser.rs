@@ -1,3 +1,105 @@
+macro_rules! match_subcommand {
+    (
+	$cmd:ident, $rest:ident : $command:literal => $result:expr
+    ) => {
+	match $rest {
+	    [] => $result,
+	    _ => Self::UnexpectedArgument (
+		format!("Command {} takes no argument", $command)
+	    ),
+	}
+    };
+
+    (
+	$cmd:ident, $rest:ident : $command:literal, N => $result:expr
+    ) => {
+	match $rest {
+	    [ Number(n) ] => $result(*n),
+	    _ => Self::UnexpectedArgument (
+		format!("Command {} takes a number", $command)
+	    ),
+	}
+    };
+
+    (
+	$cmd:ident, $rest:ident : $command:literal, N, S => $result:expr
+    ) => {
+	match $rest {
+	    [ Number(n), Quoted(s) ] => $result(*n, s.to_string()),
+	    _ => Self::UnexpectedArgument (
+		format!("Command {} takes a number and a string", $command)
+	    ),
+	}
+    };
+
+    (
+	$cmd:ident, $rest:ident : $command:literal, S => $result:expr
+    ) => {
+	match $rest {
+	    [ Quoted(s) ] => $result(s.to_string()),
+	    _ => Self::UnexpectedArgument (
+		format!("Command {} takes a string", $command)
+	    ),
+	}
+    };
+}
+
+macro_rules! match_cmd {
+    (
+	$cmd:ident,
+	$rest:ident,
+	$(
+	    $command:literal $(|$alt:literal)* $(,$subcommand:ident)*
+		=> $result:expr,
+	    $help:literal
+	),+ $(,)?
+    ) => {
+	match $cmd {
+	    $(
+		$command $(|$alt)* => {
+		    match_subcommand! (
+			$cmd, $rest : $command $(,$subcommand)* => $result
+		    )
+		},
+	    )*
+		"help" | "h" => {
+		    match $rest {
+			[] => Self::Help (
+			    "Run help followed by a command name".to_string()
+			),
+			[Word(w)] => {
+			    match w.as_str() {
+				$(
+				    $command $(|$alt)* => Self::Help (
+					format!("{}", $help)
+				    ),
+				)*
+				    "help" | "h" => Self::Help (
+					"Shows you help message for a command"
+					    .to_string()
+				    ),
+				    _ => Self::CommandNotFound (
+					format!("{}", w)
+				    ),
+			    }
+			},
+			[Word(_), _] => Self::UnexpectedArgument (
+			    "Command help only takes one argument"
+				.to_string()
+			),
+			_ => Self::UnexpectedArgument (
+			    "Command help must be followed by another command name"
+				.to_string()
+			),
+		    }
+		},
+	    _ => Self::CommandNotFound(
+		format!("{}", $cmd)
+	    ),
+	}
+    }
+}
+
 #[derive(PartialEq)]
 pub enum ParseResult {
     CommandNotFound(String),
@@ -7,11 +109,12 @@ pub enum ParseResult {
     UnexpectedArgument(String),
     MissingArgument(String),
     Quit,
-    GoTo(usize),
+    GoTo(i64),
     GoToBeginning,
     GoToEnd,
     InsertLine(String),
-    InsertLineAt(usize, String),
+    InsertLineAt(i64, String),
+    Help(String),
 }
 
 impl From<&String> for ParseResult {
@@ -27,75 +130,43 @@ impl From<&String> for ParseResult {
 	    Err(e) => return Self::LexFailure(e),
 	};
 
-	match &tokens[..] {
-	    [Word(c)] if *c == "quit" => Self::Quit,
-	    [Word(c), ..] if *c == "quit" => Self::UnexpectedArgument (
-		"Quit takes no argument".to_string()
-	    ),
-
-	    [Word(c), Word(u), Word(p), Number(n)] if *c == "go"
-		&& *u == "to" => {
-		if *p != "line" {
-		    return Self::UnexpectedArgument (
-			"Invlid go-to unit (use 'line')".to_string()
-		    )
-		}
-		if *n < 0 {
-		    return Self::UnexpectedArgument (
-			"Line number cannot be negative".to_string()
-		    )
-		}
-		Self::GoTo(*n as usize)
+	let cmd = match tokens.first() {
+	    Some(Word(w)) => w.as_str(),
+	    Some(Token::Number(_)) => {
+		return Self::SyntaxError(
+		    "Command cannot start with a number".to_string()
+		)
 	    },
-	    [Word(c), Word(u), Word(d)] if *c == "go"
-		&& *u == "to" => {
-		    match d.as_str() {
-			"beginning" | "beg" => Self::GoToBeginning,
-			"end" => Self::GoToEnd,
-			_ => Self::UnexpectedArgument (
-			    "Invalid go-to argument".to_string()
-			),
-		    }
-		},
-	    [Word(c)] if *c == "go" => Self::MissingArgument (
-		"Go-to requires an unit and a number".to_string()
-	    ),
-	    [Word(c), Word(u)] if *c == "go"
-		&& *u == "to" => Self::MissingArgument (
-		    "Go-to requires an unit and a number".to_string()
-		),
-	    [Word(c), ..] if *c == "go" => Self::UnexpectedArgument (
-		"Invalid go-to argument".to_string()
-	    ),
+	    Some(Token::Quoted(_)) => {
+		return Self::SyntaxError(
+		    "Command cannot start with a quoted string".to_string()
+		)
+	    },
+	    Some(Token::Shell(_))  => {
+		return Self::SyntaxError(
+		    "Command cannot start with a shell call".to_string()
+		)
+	    },
+	    None => return Self::EmptyPrompt,
+	};
 
-	    [Word(c), Quoted(line)] if *c == "insert" => Self::InsertLine (
-		line.to_string()
-	    ),
-	    [Word(c), Word(at), Number(line_number), Quoted(line)]
-		if *c == "insert"
-		&& *at == "at"  => Self::InsertLineAt (
-		    *line_number as usize,
-		    line.to_string(),
-		),
-	    [Word(c)] if *c == "insert" => Self::MissingArgument (
-		"Insert expects a line".to_string()
-	    ),
-	    [Word(c), ..] if *c == "insert" => Self::UnexpectedArgument (
-		"Invalid insert argument".to_string()
-	    ),
+	let rest = &tokens[1..];
 
-	    [Word(c)] | [Word(c), ..] => {Self::CommandNotFound(c.to_string())},
-	    [] => {Self::EmptyPrompt},
-	    [Number(_), ..] => {Self::SyntaxError(
-		"Command cannot start with a number".to_string()
-	    )},
-	    [Quoted(_), ..] => {Self::SyntaxError(
-		"Command cannot start with a quoted string".to_string()
-	    )},
-	    [Shell(_), ..] => {Self::SyntaxError(
-		"Command cannot start with a shell string".to_string()
-	    )},
-	}
+	match_cmd! (
+	    cmd,
+	    rest,
+	    "quit" | "q" => Self::Quit, "Quit the editor",
+	    "go-to-line" | "gg", N =>
+		Self::GoTo, "Goes to line number",
+	    "beginning-of-buffer" | "beg" =>
+		Self::GoToBeginning, "Goes to beginning of buffer",
+	    "end-of-buffer" | "end" =>
+		Self::GoToEnd, "Goes to end of buffer",
+	    "insert-line" | "i", S =>
+		Self::InsertLine, "Insert a new line below the curosr",
+	    "insert-line-at" | "ia", N, S =>
+		Self::InsertLineAt, "Insert a new line at given line number",
+	)
     }
 }
 

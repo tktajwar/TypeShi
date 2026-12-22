@@ -249,6 +249,7 @@ impl fmt::Display for BufferFeedback {
 	    BufferFeedback::CommandNotFound(s) => &format!(
 		"Command not found: {s}"
 	    ),
+	    BufferFeedback::CommandHelp(s) => &format!("Help: {s}"),
 	    BufferFeedback::EmptyPrompt => "Prompt is empty.",
 	    BufferFeedback::SyntaxError(s) => &format!("Syntax error: {s}"),
 	    BufferFeedback::LexFailure(s) => &format!("Lex failure: {s}"),

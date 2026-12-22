@@ -132,7 +132,7 @@ impl Editor {
 	    Help(s) => BufferFeedback::CommandHelp(s),
 	    Quit => return,
 	    GoTo(n) => {
-		self.buffer.go_to_line(n, self.screen.buffer_height);
+		self.buffer.go_to_line(n as usize, self.screen.buffer_height);
 		return
 	    },
 	    GoToBeginning => {
@@ -148,7 +148,7 @@ impl Editor {
 		return
 	    },
 	    InsertLineAt(line_number, line) => {
-		self.buffer.insert_at_line(line_number, line);
+		self.buffer.insert_at_line(line_number as usize, line);
 		return
 	    },
 	};
