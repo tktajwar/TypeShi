@@ -12,19 +12,13 @@ use buffer::{BufferFeedback, FileBuffer};
 use parser::{ParseResult, ParseError};
 use screen::TerminalScreen;
 
+#[derive(Default)]
 pub struct Editor {
     screen: TerminalScreen,
     buffer: FileBuffer,
 }
 
 impl Editor {
-    pub fn default() -> Self {
-	Self {
-	    screen: TerminalScreen::default(),
-	    buffer: FileBuffer::default(),
-	}
-    }
-
     pub fn run(mut self) -> std::io::Result<()> {
 	self.editor_initialize();
 	self.editor_loop()?;

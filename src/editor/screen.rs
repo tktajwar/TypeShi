@@ -32,27 +32,6 @@ pub struct TerminalScreen {
 }
 
 impl TerminalScreen {
-    pub fn default() -> Self {
-	let (width, height) = match size() {
-	    Ok((width, height)) => (
-		width as usize, height as usize
-	    ),
-	    _ => (32, 32),
-	};
-
-	Self {
-	    width,
-	    height,
-	    buffer_height: height.saturating_sub(1),
-	    cursor_x: 0,
-	    cursor_y: 0,
-	    old_cursor_x: 0,
-	    old_cursor_y: 0,
-	    desired: VecDeque::new(),
-	    rendered: VecDeque::new(),
-	}
-    }
-
     pub fn draw(&mut self) {
 	let mut changed = false;
 	let mut stdout = stdout();
@@ -156,6 +135,29 @@ impl TerminalScreen {
 	    stdout,
 	    cursor::MoveTo( self.cursor_x, self.cursor_y ),
 	)
+    }
+}
+
+impl Default for TerminalScreen {
+    fn default() -> Self {
+	let (width, height) = match size() {
+	    Ok((width, height)) => (
+		width as usize, height as usize
+	    ),
+	    _ => (32, 32),
+	};
+
+	Self {
+	    width,
+	    height,
+	    buffer_height: height.saturating_sub(1),
+	    cursor_x: 0,
+	    cursor_y: 0,
+	    old_cursor_x: 0,
+	    old_cursor_y: 0,
+	    desired: VecDeque::new(),
+	    rendered: VecDeque::new(),
+	}
     }
 }
 

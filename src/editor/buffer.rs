@@ -4,6 +4,7 @@ use std::fmt;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+#[derive(Default)]
 pub struct FileBuffer {
     file: Vec<String>,
     pub prompt: String,
@@ -14,17 +15,6 @@ pub struct FileBuffer {
 }
 
 impl FileBuffer {
-    pub fn default() -> Self {
-	Self {
-	    file: Vec::new(),
-	    prompt: String::new(),
-	    feedback: None,
-	    cursor_x: 0,
-	    cursor_y: 0,
-	    scroll: 0,
-	}
-    }
-
     pub fn load_file (
 	&mut self,
 	file_path: &str,
